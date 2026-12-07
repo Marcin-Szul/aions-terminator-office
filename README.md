@@ -1,4 +1,5 @@
 # AIONS Terminator Office (`aions-office`)
+n> **🇵🇱 SpeakLeash / Bielik 11B v3.2 + LFM3-Omni Full-Duplex + Neural Socket:** See [bielik-omni-duplex/BIELIK-NEURAL-SOCKET-OMNI-PL.md](bielik-omni-duplex/BIELIK-NEURAL-SOCKET-OMNI-PL.md) for the full pure-Rust setup & GGUF forensic notes.
 
 **Zero-Python, 100% pure-Rust deterministic office & financial tool engine for local LLMs.**
 
