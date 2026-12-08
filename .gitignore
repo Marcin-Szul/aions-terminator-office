@@ -2,3 +2,5 @@
 *.pdf
 *.docx
 *.xlsx
+target/
+**/target/
