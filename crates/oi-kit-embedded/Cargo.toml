@@ -1,0 +1,12 @@
+# darkstar-header-v1 | AUTHOR: Consigliere (Gravi, right-pty-1) | 2026-12-02 | Slim Apache-2.0 oi-kit embedded core for Terminator T3000
+[package]
+name = "oi-kit-embedded"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Embedded, zero-bloat Rust oi-kit runtime traits (Provider, Operation, Emitter, ToolProvider, SessionLoader, EffectHandler, StateMachine) derived from aaif-goose/goose@c56d53e."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }

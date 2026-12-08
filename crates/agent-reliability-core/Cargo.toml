@@ -1,0 +1,80 @@
+[package]
+name = "agent-reliability-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+description = "Deterministic recovery and failure detection for an autonomous AI agent harness."
+license = "MIT"
+
+# Deliberately zero external dependencies:
+# a reliability core must have a minimal, fully auditable supply-chain surface.
+[features]
+# 2026-12-01 Klaudia (review G8): test-only hooks are never part of the default/production build.
+default = []
+legacy-broker-fixtures = []
+test-fixtures = ["legacy-broker-fixtures"]
+
+[dependencies]
+
+[lib]
+name = "agent_reliability_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "demo"
+path = "src/bin/demo.rs"
+required-features = ["test-fixtures"]
+
+[[bin]]
+name = "crash_worker"
+path = "src/bin/crash_worker.rs"
+required-features = ["legacy-broker-fixtures"]
+
+[[bin]]
+name = "diskfull_worker"
+path = "src/bin/diskfull_worker.rs"
+required-features = ["test-fixtures"]
+
+[[test]]
+name = "obligations_broker"
+path = "tests/obligations_broker.rs"
+required-features = ["test-fixtures"]
+
+[[test]]
+name = "disk_full"
+path = "tests/disk_full.rs"
+required-features = ["test-fixtures"]
+
+[[test]]
+name = "klaudia_regressions"
+path = "tests/klaudia_regressions.rs"
+required-features = ["test-fixtures"]
+
+[[test]]
+name = "cancellation_and_loops"
+path = "tests/cancellation_and_loops.rs"
+required-features = ["legacy-broker-fixtures"]
+
+[[test]]
+name = "checkpoint_integrity"
+path = "tests/checkpoint_integrity.rs"
+required-features = ["legacy-broker-fixtures"]
+
+[[test]]
+name = "crash_recovery"
+path = "tests/crash_recovery.rs"
+required-features = ["legacy-broker-fixtures"]
+
+[[test]]
+name = "dedup_and_completion"
+path = "tests/dedup_and_completion.rs"
+required-features = ["legacy-broker-fixtures"]
+
+[[bench]]
+name = "bench"
+harness = false
+path = "benches/bench.rs"
+required-features = ["legacy-broker-fixtures"]
+
+[profile.release]
+opt-level = 3
