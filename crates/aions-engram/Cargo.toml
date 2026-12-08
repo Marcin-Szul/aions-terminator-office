@@ -1,0 +1,26 @@
+# darkstar-header-v1 | AUTHOR: Klaudia (claude-freelance, ai-left-1) | 2026-12-08 | AIONS-Engram: CPU-RAM fact/vector socket, safe owned loader + optional mmap (prototype, lab only)
+[package]
+name = "aions-engram"
+version = "0.1.1"
+edition = "2021"
+license = "LicenseRef-Proprietary"
+description = "AIONS-Engram: deterministic, zero-copy mmap n-gram/phrase -> fact/residual store (zero GPU VRAM)"
+
+[dependencies]
+memmap2 = "0.9"
+sha2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[bin]]
+name = "aions-engram"
+path = "src/bin/aions-engram.rs"
+
+# v1.1: own workspace root. terminator/Cargo.toml is byte-identical to its pre-Engram state (no [workspace]), so the
+# existing path crates keep their own release profiles (lto etc.) exactly as before and cargo emits no
+# "profiles for the non root package" warning. Run from this directory: cargo test --offline -p aions-engram.
+[workspace]
+
+# Latency tests (< 50 us) need optimized code even under `cargo test`.
+[profile.dev]
+opt-level = 3
