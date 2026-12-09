@@ -1,5 +1,13 @@
 # AIONS Terminator Office (`v0.4.0`, Pure Rust)
 
+## Official Tuned Local Models (Hugging Face) & Full Installer (`v0.2.0-beta.1`)
+
+- **Full AIONS Companion `v0.2.0-beta.1` Installer (`.deb` / `.rpm` / `.exe` — Built-In Page Assist + Native Pure-Rust Terminator):** https://aions.lore-arc.org/#download ([GitHub Release `v0.5.0`](https://github.com/Marcin-Szul/aions-terminator-office/releases/tag/v0.5.0))
+- **MiMi 35B-A3B 256k + MTP Draft (`17 GB` + `1.6 GB` GGUF):** https://huggingface.co/SENTYMENTINEL/AIONS-MiMi-35B-A3B-256k-GGUF
+- **Bielik 11B v3.2 NeuralSocket (`6.3 GB` GGUF + `186 KB` voice vector):** https://huggingface.co/SENTYMENTINEL/AIONS-Bielik-11B-v3.2-NeuralSocket-GGUF
+- **Open Verifier & Benchmarks (`v0.1.0`):** https://github.com/Marcin-Szul/aions-cortex-benchmarks
+
+
 100% Pure-Rust (Zero-Python) deterministic AI Office, Sub-50µs RAM Engram Fact Store, Reliability Core & Full-Duplex Voice Harness for Local LLMs (`Qwen3.6-35B-A3B` / `Bielik-11B-v3.2`).
 
 **[Live Landing & Beta](https://aions.lore-arc.org)** · **[Interactive Cockpit Demo](https://aions.lore-arc.org/demo)** · **[GitHub Profile](https://github.com/Marcin-Szul)**
