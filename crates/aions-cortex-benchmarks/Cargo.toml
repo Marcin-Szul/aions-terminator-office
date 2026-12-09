@@ -1,0 +1,17 @@
+[package]
+name = "aions-cortex-benchmarks"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Pure-Rust cryptographic receipt verifier and anti-hallucination trap benchmarks (D51-B, CRLA zero-VRAM lookup, bwrap sandbox) for AIONS FGI-CORTEX."
+repository = "https://github.com/Marcin-Szul/aions-cortex-benchmarks"
+homepage = "https://aions.lore-arc.org"
+
+[[bin]]
+name = "aions-cortex-verify"
+path = "src/bin/aions-cortex-verify.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

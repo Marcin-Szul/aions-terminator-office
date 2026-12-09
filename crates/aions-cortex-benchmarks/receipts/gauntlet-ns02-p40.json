@@ -1,0 +1,23 @@
+{
+  "benchmark": "EXP-NS-02-Gauntlet",
+  "hardware": "Tesla P40 (24 GiB)",
+  "model": "Qwen3.6-35B-A3B",
+  "tokens_per_sec": 30.8,
+  "clean_base_plus_engram": {
+    "passed": 26,
+    "total": 32,
+    "score_pct": 81.25,
+    "extra_vram_mib": 0,
+    "lookup_us_range": [
+      19,
+      52
+    ]
+  },
+  "permanent_lora_alpha64": {
+    "passed": 5,
+    "total": 25,
+    "score_pct": 20.0,
+    "degradation_pp": -61.25
+  },
+  "receipt_sha256": "814c06ead370cc26e1fbd14039d3b112405c716e6d671da27c078742e1367a3e"
+}

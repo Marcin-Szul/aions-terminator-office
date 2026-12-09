@@ -1,0 +1,17 @@
+{
+  "id": "plaster-ghost-v020",
+  "kind": "knowledge_aeng",
+  "status": "STAGED_AWAITING_OWNER",
+  "created_ts_unix": 1796812006,
+  "model_confidence_ignored": 0.85,
+  "source_sha256": "e5f98c636533c29a43b77e5da492bc4a079d1811f62791d3986e28e8c6943a35",
+  "artifact_sha256": "e1de324796aff2b63da5f70c6e22738b5da3f610725aa210b41ce2876807184a",
+  "artifact_path": "receipts/plaster-ghost-v020.aeng",
+  "positive_recall": 1.0,
+  "placebo_false_hits": 0,
+  "avg_lookup_us": 30,
+  "tests_passed": null,
+  "compile_exit_code": null,
+  "test_exit_code": null,
+  "duration_ms": 2
+}

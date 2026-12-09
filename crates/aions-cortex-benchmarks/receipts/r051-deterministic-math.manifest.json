@@ -1,0 +1,17 @@
+{
+  "id": "r051-deterministic-math",
+  "kind": "rust_micro_skill",
+  "status": "STAGED_AWAITING_OWNER",
+  "created_ts_unix": 1796812008,
+  "model_confidence_ignored": 0.9,
+  "source_sha256": "7e354c684018f85ff140002e79a09010e12cfb9449eca7613d17871ca795a1c3",
+  "artifact_sha256": "a065e77ee4a417f655707d119fd58be02a98501b0e84a344b424b193a9293dd1",
+  "artifact_path": "receipts/r051-deterministic-math.rs",
+  "positive_recall": null,
+  "placebo_false_hits": null,
+  "avg_lookup_us": null,
+  "tests_passed": 1,
+  "compile_exit_code": 0,
+  "test_exit_code": 0,
+  "duration_ms": 1636
+}

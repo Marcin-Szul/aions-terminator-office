@@ -1,0 +1,2 @@
+{"id":"demo-hallucinated-0999","kind":"knowledge_aeng","ts_unix":1796812006,"reason_code":"MISSING_PROVENANCE","detail":"source_file ungrounded.md unreadable: No such file or directory (os error 2)","model_confidence_ignored":0.999}
+{"id":"demo-placebo-poison-0991","kind":"knowledge_aeng","ts_unix":1796812007,"reason_code":"CRLA_PLACEBO_CONTAMINATION","detail":"1 false hit on negative placebo query set","model_confidence_ignored":0.991}

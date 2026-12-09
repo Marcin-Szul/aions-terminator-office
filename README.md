@@ -1,10 +1,10 @@
-# AIONS Terminator Office (`v0.3.0`, Pure Rust)
+# AIONS Terminator Office (`v0.4.0`, Pure Rust)
 
 100% Pure-Rust (Zero-Python) deterministic AI Office, Sub-50µs RAM Engram Fact Store, Reliability Core & Full-Duplex Voice Harness for Local LLMs (`Qwen3.6-35B-A3B` / `Bielik-11B-v3.2`).
 
 **[Live Landing & Beta](https://aions.lore-arc.org)** · **[Interactive Cockpit Demo](https://aions.lore-arc.org/demo)** · **[GitHub Profile](https://github.com/Marcin-Szul)**
 
-## What's Inside (`v0.3.0`)
+## What's Inside (`v0.4.0`)
 
 1. **Pure-Rust AI Office Engine (`src/`):**
    - `doc_publish`: Typst PDFs & DOCX in ~50 ms (full Polish UTF-8 `ąęćłńóśźż`).
@@ -20,8 +20,16 @@
 5. **`bielik-omni-duplex/`:**
    - `Bielik-11B-v3.2` Neural Socket `<think>` Cortex Transplant + `LFM3-Omni-2B` Full-Duplex Voice.
 
+6. **`crates/aions-cortex-benchmarks` (`MIT`, Open Verifier / Closed Engine):**
+   - Pure-Rust cryptographic `SHA-256` receipt verifier & adversarial `D51-B` anti-hallucination trap suite (`cargo run -- verify receipts`, `10/10` tests) for `AIONS FGI-CORTEX` ([standalone repo](https://github.com/Marcin-Szul/aions-cortex-benchmarks)).
+
 ## Upstream `#![no_std]` Rust Kernel Contributions (`nvdriver/nvdriver`)
 
 - [`nvdriver/nvdriver#969`](https://github.com/nvdriver/nvdriver/pull/969) — **MERGED** (`rmapi: fix Tesla M60 short name and Tesla P40 PCIe CE caps parity`, verified on physical `Tesla P40` CUDA silicon!)
 - [`nvdriver/nvdriver#970`](https://github.com/nvdriver/nvdriver/pull/970) — **MERGED** (`mmu/vram: never admit unprobed Tesla M60/P40 on 16 GiB fallback`)
-- [`nvdriver/nvdriver#986`](https://github.com/nvdriver/nvdriver/pull/986) — **OPEN** (`mmu/vram: add observed 0x4000_0309 Tesla P40 0x100ce0 golden vector`)
+- [`nvdriver/nvdriver#986`](https://github.com/nvdriver/nvdriver/pull/986) — **MERGED (3/3)** (`mmu/vram: add observed 0x4000_0309 Tesla P40 0x100ce0 golden vector`)
+
+## Additional Upstream Pure-Rust PRs
+
+- [`aaif-goose/goose#14116`](https://github.com/aaif-goose/goose/pull/14116) — **OPEN** (`40/40` CI PASS, `github_copilot` non-streaming HTTP retry)
+- [`modelcontextprotocol/rust-sdk#1608`](https://github.com/modelcontextprotocol/rust-sdk/pull/1608) — **OPEN** (request-wise SSE priming `sse_retry` propagation & shared `LocalSessionManager` isolation)
