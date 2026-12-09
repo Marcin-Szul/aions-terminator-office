@@ -8,7 +8,7 @@
 - **Open Verifier & Benchmarks (`v0.1.0`):** https://github.com/Marcin-Szul/aions-cortex-benchmarks
 
 
-100% Pure-Rust (Zero-Python) deterministic AI Office, Sub-50µs RAM Engram Fact Store, Reliability Core & Full-Duplex Voice Harness for Local LLMs (`Qwen3.6-35B-A3B` / `Bielik-11B-v3.2`).
+100% Pure-Rust (Zero-Python) deterministic AI Office, 19–52 µs RAM Engram Fact Store, Reliability Core & Full-Duplex Voice Harness for Local LLMs (`Qwen3.6-35B-A3B` / `Bielik-11B-v3.2`).
 
 **[Live Landing & Beta](https://aions.lore-arc.org)** · **[Interactive Cockpit Demo](https://aions.lore-arc.org/demo)** · **[GitHub Profile](https://github.com/Marcin-Szul)**
 
