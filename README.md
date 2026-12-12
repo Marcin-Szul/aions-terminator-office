@@ -1,4 +1,4 @@
-# AIONS Terminator Office (`v0.4.0`, Pure Rust)
+# AIONS Terminator Office (`v0.5.0`, Pure Rust)
 
 ## Official Tuned Local Models (Hugging Face) & Full Installer (`v0.2.0-beta.1`)
 
@@ -12,7 +12,7 @@
 
 **[Live Landing & Beta](https://aions.lore-arc.org)** · **[Interactive Cockpit Demo](https://aions.lore-arc.org/demo)** · **[GitHub Profile](https://github.com/Marcin-Szul)**
 
-## What's Inside (`v0.4.0`)
+## What's Inside (`v0.5.0`)
 
 1. **Pure-Rust AI Office Engine (`src/`):**
    - `doc_publish`: Typst PDFs & DOCX in ~50 ms (full Polish UTF-8 `ąęćłńóśźż`).
@@ -30,6 +30,10 @@
 
 6. **`crates/aions-cortex-benchmarks` (`MIT`, Open Verifier / Closed Engine):**
    - Pure-Rust cryptographic `SHA-256` receipt verifier & adversarial `D51-B` anti-hallucination trap suite (`cargo run -- verify receipts`, `10/10` tests) for `AIONS FGI-CORTEX` ([standalone repo](https://github.com/Marcin-Szul/aions-cortex-benchmarks)).
+
+7. **`crates/aions-revolver` (`MIT`, new in `v0.5.0`):**
+   - Deterministic tool revolver for local LLM agents: one tool, JSON chambers, shell-free native Linux commands, write steps never run, state snapshots in git (`15 ms` status vs `688 ms` live), auto gate before the model answers, and live Engram facts over time (`1–16 µs`, closed metrics only). EN/PL docs in the crate README.
+   - **PL:** deterministyczny rewolwer narzędzi: jedno narzędzie, komory w JSON, komendy Linuksa bez powłoki, stan w gicie, bramka przed odpowiedzią modelu i żywy Engram ze zmianami w czasie.
 
 ## Upstream `#![no_std]` Rust Kernel Contributions (`nvdriver/nvdriver`)
 
