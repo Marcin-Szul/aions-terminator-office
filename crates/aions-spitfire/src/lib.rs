@@ -2,6 +2,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod anvil;
+pub mod armory;
 pub mod chambers;
 pub mod sandbox;
 
@@ -10,6 +12,19 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub use anvil::{
+    forge_contract, get_contract_view, list_contracts, lock_contract, AnvilContract,
+    AnvilContractView,
+};
+pub use armory::{
+    evaluate_entitlement, fire_matrix, fire_matrix_for_account, get_matrix,
+    grant_paid_subscription, has_forge_intent, install_community_matrix, load_catalog,
+    load_catalog_until, pre_aim_prompt, pre_aim_prompt_until, record_verified_fire_event,
+    render_matrix_spec, seed_starter_matrices, starter_matrices, summarize_catalog,
+    validate_matrix_definition, AccountEntitlement, ActivePlan, MatrixAccessTier,
+    MatrixInstallReceipt, MatrixParamDef, MatrixSummary, PreAimCandidate, SpitfireMatrix,
+    VerifiedFireEvent,
+};
 pub use chambers::{
     generate_from_spec, DataContractSpec, GeneratedArtifact, OpenApiChambersSpec,
     StateMachineSpec, TemplateInspectorSpec,
@@ -25,6 +40,7 @@ pub enum ChamberKind {
     StateMachine,
     DataContract,
     OpenapiChambers,
+    RustAnvil,
 }
 
 impl ChamberKind {
@@ -34,6 +50,7 @@ impl ChamberKind {
             ChamberKind::StateMachine => "STATE_MACHINE",
             ChamberKind::DataContract => "DATA_CONTRACT",
             ChamberKind::OpenapiChambers => "OPENAPI_CHAMBERS",
+            ChamberKind::RustAnvil => "RUST_ANVIL",
         }
     }
 
@@ -43,6 +60,7 @@ impl ChamberKind {
             "STATE_MACHINE" => Ok(ChamberKind::StateMachine),
             "DATA_CONTRACT" => Ok(ChamberKind::DataContract),
             "OPENAPI_CHAMBERS" => Ok(ChamberKind::OpenapiChambers),
+            "RUST_ANVIL" => Ok(ChamberKind::RustAnvil),
             other => Err(format!("ERR_UNKNOWN_CHAMBER:{other}")),
         }
     }
@@ -53,7 +71,7 @@ pub fn aim_chamber(chamber_hint: Option<&str>, need: &str) -> Result<ChamberKind
         return ChamberKind::from_hint(h);
     }
     let q = need.to_ascii_lowercase();
-    let rules: [(ChamberKind, &[&str]); 4] = [
+    let rules: [(ChamberKind, &[&str]); 5] = [
         (
             ChamberKind::TemplateInspector,
             &["template", "inspector", "szablon", "readonly", "cli", "file"],
@@ -69,6 +87,10 @@ pub fn aim_chamber(chamber_hint: Option<&str>, need: &str) -> Result<ChamberKind
         (
             ChamberKind::OpenapiChambers,
             &["openapi", "swagger", "endpoint", "rest", "api"],
+        ),
+        (
+            ChamberKind::RustAnvil,
+            &["anvil", "kowadlo", "algorithm", "function", "rust_anvil"],
         ),
     ];
     let mut best: Option<(ChamberKind, usize)> = None;

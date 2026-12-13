@@ -1,0 +1,38 @@
+{
+  "matrix_id": "k8s_pod_quota_contract",
+  "version": "1.0.0",
+  "title": "Kubernetes Pod Quota Contract",
+  "description": "Validates Kubernetes workload namespace, CPU millicores, replica cap, and QoS tier.",
+  "category": "devops",
+  "author": "aions_official",
+  "license": "Apache-2.0",
+  "source_attribution": "SchemaStore Kubernetes Pod/ResourceQuota inspired (Apache-2.0)",
+  "tier": "free_starter",
+  "chamber": "DATA_CONTRACT",
+  "params": {
+    "max_cpu_milli": {
+      "kind": "int",
+      "min": 100,
+      "max": 128000,
+      "default": 16000,
+      "description": "Maximum CPU request in millicores"
+    },
+    "max_replicas": {
+      "kind": "int",
+      "min": 1,
+      "max": 500,
+      "default": 50,
+      "description": "Maximum replica count"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "fields": {
+      "namespace": { "kind": "ascii_ident" },
+      "cpu_milli": { "kind": "bounded_i64", "min": 50, "max": "$param:max_cpu_milli" },
+      "replicas": { "kind": "bounded_i64", "min": 1, "max": "$param:max_replicas" },
+      "qos_class": { "kind": "enum_set", "allowed": ["guaranteed", "burstable"] }
+    },
+    "totals": {}
+  }
+}

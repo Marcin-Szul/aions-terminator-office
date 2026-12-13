@@ -1,0 +1,39 @@
+{
+  "matrix_id": "uk_vat_invoice",
+  "version": "1.0.0",
+  "title": "UK VAT Invoice Calculator",
+  "description": "Integer-only UK invoice validator in pence with configurable VAT rate in basis points.",
+  "category": "finance",
+  "author": "aions_official",
+  "license": "MIT",
+  "source_attribution": "AIONS Finance Starter (UK HMRC VAT integer-pence pattern)",
+  "tier": "free_starter",
+  "chamber": "DATA_CONTRACT",
+  "params": {
+    "max_net_pence": {
+      "kind": "int",
+      "min": 100,
+      "max": 1000000000,
+      "default": 50000000,
+      "description": "Maximum allowed net invoice amount in pence"
+    },
+    "vat_bps": {
+      "kind": "int",
+      "min": 0,
+      "max": 5000,
+      "default": 2000,
+      "description": "VAT rate in basis points (2000 = 20%)"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "fields": {
+      "invoice_id": { "kind": "ascii_ident" },
+      "net_pence": { "kind": "money_minor_i128", "min": 0, "max": "$param:max_net_pence" },
+      "currency": { "kind": "enum_set", "allowed": ["GBP"] }
+    },
+    "totals": {
+      "vat_pence": { "kind": "rate_bps", "field": "net_pence", "bps": "$param:vat_bps" }
+    }
+  }
+}

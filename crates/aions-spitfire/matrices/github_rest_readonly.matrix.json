@@ -1,0 +1,45 @@
+{
+  "matrix_id": "github_rest_readonly",
+  "version": "1.0.0",
+  "title": "GitHub REST Read-Only Chambers",
+  "description": "Generates read-only GET Revolver chambers for GitHub REST v3 repositories, issues, pulls, and releases.",
+  "category": "apis",
+  "author": "aions_official",
+  "license": "MIT",
+  "source_attribution": "GitHub REST API OpenAPI v3 subset (MIT)",
+  "tier": "free_starter",
+  "chamber": "OPENAPI_CHAMBERS",
+  "params": {
+    "service_prefix": {
+      "kind": "ident",
+      "default": "gh",
+      "description": "Prefix for generated Revolver chamber names"
+    },
+    "base_url": {
+      "kind": "https_url",
+      "default": "https://api.github.com",
+      "description": "GitHub API base URL"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "service_prefix": "$param:service_prefix",
+    "base_url": "$param:base_url",
+    "openapi": {
+      "paths": {
+        "/user/repos": {
+          "get": { "summary": "List authenticated user repositories", "parameters": [{ "name": "per_page" }, { "name": "sort" }] }
+        },
+        "/repos/{owner}/{repo}": {
+          "get": { "summary": "Get repository metadata", "parameters": [{ "name": "owner" }, { "name": "repo" }] }
+        },
+        "/repos/{owner}/{repo}/pulls": {
+          "get": { "summary": "List pull requests", "parameters": [{ "name": "owner" }, { "name": "repo" }, { "name": "state" }] }
+        },
+        "/repos/{owner}/{repo}/releases": {
+          "get": { "summary": "List repository releases", "parameters": [{ "name": "owner" }, { "name": "repo" }] }
+        }
+      }
+    }
+  }
+}

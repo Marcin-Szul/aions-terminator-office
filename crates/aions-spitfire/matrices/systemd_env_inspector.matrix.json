@@ -1,0 +1,43 @@
+{
+  "matrix_id": "systemd_env_inspector",
+  "version": "1.0.0",
+  "title": "Systemd Service Env Inspector",
+  "description": "Symlink-safe, bounded read-only inspector for Linux service environment files.",
+  "category": "ops",
+  "author": "aions_official",
+  "license": "MIT",
+  "source_attribution": "AIONS Linux Ops Starter (MIT)",
+  "tier": "free_starter",
+  "chamber": "TEMPLATE_INSPECTOR",
+  "params": {
+    "max_bytes": {
+      "kind": "int",
+      "min": 256,
+      "max": 262144,
+      "default": 8192,
+      "description": "Maximum allowed bytes to read from env file"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "allow_roots": ["/etc/aions", "/var/lib/aions"],
+    "max_bytes": "$param:max_bytes",
+    "mode": {
+      "kind": "key_value",
+      "required_keys": ["RUST_LOG", "BIND_ADDR"]
+    },
+    "positive_samples": [
+      {
+        "name": "valid_env",
+        "input": "RUST_LOG=info\nBIND_ADDR=127.0.0.1:4197\n",
+        "expect_substr": "BIND_ADDR=127.0.0.1:4197"
+      }
+    ],
+    "negative_samples": [
+      {
+        "name": "missing_bind_addr",
+        "input": "RUST_LOG=info\n"
+      }
+    ]
+  }
+}

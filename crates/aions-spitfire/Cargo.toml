@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 [package]
 name = "aions-spitfire"
-version = "0.1.0"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
 description = "Deterministic code generation, formal FSM/contract synthesis, and hermetic bwrap --unshare-net verification."

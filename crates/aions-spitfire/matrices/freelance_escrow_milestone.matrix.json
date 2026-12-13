@@ -1,0 +1,35 @@
+{
+  "matrix_id": "freelance_escrow_milestone",
+  "version": "1.0.0",
+  "title": "Freelance Escrow Milestone FSM",
+  "description": "Deadlock-free milestone escrow workflow from draft to funding, delivery, QC, and payout or refund.",
+  "category": "workflows",
+  "author": "aions_official",
+  "license": "MIT",
+  "source_attribution": "AIONS Workflows Starter (MIT)",
+  "tier": "free_starter",
+  "chamber": "STATE_MACHINE",
+  "params": {
+    "payout_state": {
+      "kind": "enum",
+      "allowed": ["paid_out", "settled_gbp", "released_escrow"],
+      "default": "paid_out",
+      "description": "Terminal payout state name"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "states": ["draft", "funded", "submitted", "disputed", "$param:payout_state", "refunded"],
+    "events": ["fund", "submit", "approve", "dispute", "resolve_pay", "resolve_refund"],
+    "initial": "draft",
+    "terminal": ["$param:payout_state", "refunded"],
+    "transitions": [
+      { "from": "draft", "event": "fund", "to": "funded" },
+      { "from": "funded", "event": "submit", "to": "submitted" },
+      { "from": "submitted", "event": "approve", "to": "$param:payout_state" },
+      { "from": "submitted", "event": "dispute", "to": "disputed" },
+      { "from": "disputed", "event": "resolve_pay", "to": "$param:payout_state" },
+      { "from": "disputed", "event": "resolve_refund", "to": "refunded" }
+    ]
+  }
+}

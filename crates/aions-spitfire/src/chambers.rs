@@ -13,29 +13,56 @@ pub struct GeneratedArtifact {
     pub has_main: bool,
     pub extra_artifact_name: Option<String>,
     pub extra_artifact_content: Option<String>,
+    pub integration_tests: Option<(String, String)>,
+}
+
+pub fn chamber_schema_hint(kind: ChamberKind) -> &'static str {
+    match kind {
+        ChamberKind::TemplateInspector => {
+            r#"{"id":"ti_v1","allow_roots":["/tmp"],"max_bytes":4096,"mode":{"kind":"template","template":"x={{key1}}","slots":{"key1":"val"}},"positive_samples":[{"name":"ok","input":"","expect_substr":"x=val"}]}"#
+        }
+        ChamberKind::StateMachine => {
+            r#"{"id":"ord_v1","states":["s1","s2"],"events":["e1"],"initial":"s1","terminal":["s2"],"transitions":[{"from":"s1","event":"e1","to":"s2"}]}"#
+        }
+        ChamberKind::DataContract => {
+            r#"{"id":"inv_v1","fields":{"inv_id":{"kind":"ascii_ident"},"net":{"kind":"money_minor_i128","min":0,"max":100000}},"totals":{"vat":{"kind":"rate_bps","field":"net","bps":2000}}}"#
+        }
+        ChamberKind::OpenapiChambers => {
+            r#"{"id":"oa_v1","service_prefix":"svc","base_url":"https://example.com","openapi":{"paths":{"/items":{"get":{"summary":"List"}}}}}"#
+        }
+        ChamberKind::RustAnvil => {
+            r#"{"id":"anv_v1","crate_name":"anv_demo","implementation_rs":"pub fn add(a: i32, b: i32) -> i32 { a + b }","acceptance_tests_rs":"use anv_demo::add;\n#[test]\nfn t_add(){ assert_eq!(add(2, 3), 5); }"}"#
+        }
+    }
 }
 
 pub fn generate_from_spec(kind: ChamberKind, spec_json: &str) -> Result<GeneratedArtifact, String> {
+    let hint = chamber_schema_hint(kind);
     match kind {
         ChamberKind::TemplateInspector => {
             let spec: TemplateInspectorSpec = serde_json::from_str(spec_json)
-                .map_err(|e| format!("ERR_SPEC_PARSE_TEMPLATE_INSPECTOR:{e}"))?;
+                .map_err(|e| format!("ERR_SPEC_PARSE_TEMPLATE_INSPECTOR:{e}\nEXPECTED_SPEC_SHAPE: {hint}"))?;
             gen_template_inspector(&spec)
         }
         ChamberKind::StateMachine => {
             let spec: StateMachineSpec = serde_json::from_str(spec_json)
-                .map_err(|e| format!("ERR_SPEC_PARSE_STATE_MACHINE:{e}"))?;
+                .map_err(|e| format!("ERR_SPEC_PARSE_STATE_MACHINE:{e}\nEXPECTED_SPEC_SHAPE: {hint}"))?;
             gen_state_machine(&spec)
         }
         ChamberKind::DataContract => {
             let spec: DataContractSpec = serde_json::from_str(spec_json)
-                .map_err(|e| format!("ERR_SPEC_PARSE_DATA_CONTRACT:{e}"))?;
+                .map_err(|e| format!("ERR_SPEC_PARSE_DATA_CONTRACT:{e}\nEXPECTED_SPEC_SHAPE: {hint}"))?;
             gen_data_contract(&spec)
         }
         ChamberKind::OpenapiChambers => {
             let spec: OpenApiChambersSpec = serde_json::from_str(spec_json)
-                .map_err(|e| format!("ERR_SPEC_PARSE_OPENAPI_CHAMBERS:{e}"))?;
+                .map_err(|e| format!("ERR_SPEC_PARSE_OPENAPI_CHAMBERS:{e}\nEXPECTED_SPEC_SHAPE: {hint}"))?;
             gen_openapi_chambers(&spec)
+        }
+        ChamberKind::RustAnvil => {
+            let spec: RustAnvilSpec = serde_json::from_str(spec_json)
+                .map_err(|e| format!("ERR_SPEC_PARSE_RUST_ANVIL:{e}\nEXPECTED_SPEC_SHAPE: {hint}"))?;
+            gen_rust_anvil(&spec)
         }
     }
 }
@@ -398,6 +425,7 @@ mod tests {{
         has_main: true,
         extra_artifact_name: None,
         extra_artifact_content: None,
+        integration_tests: None,
     })
 }
 
@@ -617,6 +645,7 @@ mod tests {{
         has_main: false,
         extra_artifact_name: None,
         extra_artifact_content: None,
+        integration_tests: None,
     })
 }
 
@@ -866,6 +895,7 @@ mod tests {{
         has_main: false,
         extra_artifact_name: None,
         extra_artifact_content: None,
+        integration_tests: None,
     })
 }
 
@@ -995,5 +1025,71 @@ mod tests {{
         has_main: false,
         extra_artifact_name: Some(format!("{}.chambers.json", spec.id)),
         extra_artifact_content: Some(chambers_json),
+        integration_tests: None,
     })
+}
+
+// ============================================================================
+// Chamber 5: RUST_ANVIL (Compiler-in-the-loop pure Rust library + hidden tests)
+// ============================================================================
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RustAnvilSpec {
+    pub id: String,
+    pub crate_name: String,
+    pub implementation_rs: String,
+    pub acceptance_tests_rs: String,
+}
+
+pub fn gen_rust_anvil(spec: &RustAnvilSpec) -> Result<GeneratedArtifact, String> {
+    valid_id(&spec.id)?;
+    valid_ident(&spec.crate_name)?;
+    if spec.implementation_rs.trim().is_empty() {
+        return Err("ERR_ANVIL_EMPTY_IMPL".to_string());
+    }
+    if spec.acceptance_tests_rs.trim().is_empty() {
+        return Err("ERR_ANVIL_EMPTY_TESTS".to_string());
+    }
+    crate::sandbox::scan_anvil_purity(&spec.implementation_rs)?;
+    crate::sandbox::scan_anvil_purity(&spec.acceptance_tests_rs)?;
+    let rust_source = format!(
+        "// Generated via SPITFIRE (RUST_ANVIL) for id={id:?}\n#![forbid(unsafe_code)]\n\n{body}\n",
+        id = spec.id,
+        body = spec.implementation_rs.trim_end(),
+    );
+    let tests_source = format!(
+        "#![forbid(unsafe_code)]\n\n{}\n",
+        spec.acceptance_tests_rs.trim_end()
+    );
+    Ok(GeneratedArtifact {
+        id: spec.id.clone(),
+        chamber: ChamberKind::RustAnvil,
+        rust_source,
+        has_main: false,
+        extra_artifact_name: None,
+        extra_artifact_content: None,
+        integration_tests: Some((spec.crate_name.clone(), tests_source)),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn all_chamber_schema_hints_are_valid_and_parse_errors_include_shape() {
+        for kind in [
+            ChamberKind::TemplateInspector,
+            ChamberKind::StateMachine,
+            ChamberKind::DataContract,
+            ChamberKind::OpenapiChambers,
+            ChamberKind::RustAnvil,
+        ] {
+            let hint = chamber_schema_hint(kind);
+            assert!(generate_from_spec(kind, hint).is_ok(), "hint failed for {kind:?}");
+        }
+        let err = generate_from_spec(ChamberKind::DataContract, r#"{"bad":1}"#).unwrap_err();
+        assert!(err.contains("EXPECTED_SPEC_SHAPE:"));
+    }
 }

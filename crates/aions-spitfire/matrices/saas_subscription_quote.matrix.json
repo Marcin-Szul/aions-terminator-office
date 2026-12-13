@@ -1,0 +1,41 @@
+{
+  "matrix_id": "saas_subscription_quote",
+  "version": "1.0.0",
+  "title": "SaaS Subscription & Overage Quote",
+  "description": "Validates SaaS seat base price, overage charges, and platform fee in basis points.",
+  "category": "finance",
+  "author": "aions_official",
+  "license": "MIT",
+  "source_attribution": "AIONS SaaS Billing Starter (MIT)",
+  "tier": "free_starter",
+  "chamber": "DATA_CONTRACT",
+  "params": {
+    "max_seats": {
+      "kind": "int",
+      "min": 1,
+      "max": 100000,
+      "default": 500,
+      "description": "Maximum allowed seats per quote"
+    },
+    "platform_fee_bps": {
+      "kind": "int",
+      "min": 0,
+      "max": 3000,
+      "default": 500,
+      "description": "Platform fee in basis points (500 = 5%)"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "fields": {
+      "account_id": { "kind": "ascii_ident" },
+      "seats": { "kind": "bounded_i64", "min": 1, "max": "$param:max_seats" },
+      "base_pence": { "kind": "money_minor_i128", "min": 0, "max": 100000000 },
+      "overage_pence": { "kind": "money_minor_i128", "min": 0, "max": 50000000 }
+    },
+    "totals": {
+      "subtotal_pence": { "kind": "sum_money", "fields": ["base_pence", "overage_pence"] },
+      "platform_fee_pence": { "kind": "rate_bps", "field": "base_pence", "bps": "$param:platform_fee_bps" }
+    }
+  }
+}

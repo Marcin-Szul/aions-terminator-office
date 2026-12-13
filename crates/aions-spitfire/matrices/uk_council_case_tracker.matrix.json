@@ -1,0 +1,34 @@
+{
+  "matrix_id": "uk_council_case_tracker",
+  "version": "1.0.0",
+  "title": "UK Council Statutory Case Tracker FSM",
+  "description": "Tracks statutory housing/utility complaints from filing through review, escalation, and closure.",
+  "category": "civic",
+  "author": "aions_official",
+  "license": "MIT",
+  "source_attribution": "AIONS Civic Casework Starter (MIT)",
+  "tier": "free_starter",
+  "chamber": "STATE_MACHINE",
+  "params": {
+    "escalation_stage": {
+      "kind": "enum",
+      "allowed": ["ombudsman_review", "tribunal_appeal"],
+      "default": "ombudsman_review",
+      "description": "Escalation stage name before final resolution"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "states": ["submitted", "acknowledged", "investigating", "$param:escalation_stage", "resolved"],
+    "events": ["ack", "investigate", "escalate", "resolve"],
+    "initial": "submitted",
+    "terminal": ["resolved"],
+    "transitions": [
+      { "from": "submitted", "event": "ack", "to": "acknowledged" },
+      { "from": "acknowledged", "event": "investigate", "to": "investigating" },
+      { "from": "investigating", "event": "escalate", "to": "$param:escalation_stage" },
+      { "from": "investigating", "event": "resolve", "to": "resolved" },
+      { "from": "$param:escalation_stage", "event": "resolve", "to": "resolved" }
+    ]
+  }
+}

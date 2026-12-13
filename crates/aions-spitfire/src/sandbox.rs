@@ -2,9 +2,9 @@
 
 use crate::{sha256_hex, unix_now, valid_id, ChamberKind, GeneratedArtifact};
 use serde::{Deserialize, Serialize};
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -107,7 +107,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> Result<(), String> 
     res
 }
 
-fn scan_code_boundary(rust_source: &str) -> Result<(), String> {
+pub(crate) fn scan_code_boundary(rust_source: &str) -> Result<(), String> {
     let lower = rust_source.to_ascii_lowercase();
     let forbidden = [
         "unsafe {",
@@ -126,7 +126,98 @@ fn scan_code_boundary(rust_source: &str) -> Result<(), String> {
             return Err(format!("ERR_CODE_BOUNDARY:{pat}"));
         }
     }
+    for tok in lower.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+        if tok == "unsafe" {
+            return Err("ERR_CODE_BOUNDARY:unsafe".to_string());
+        }
+    }
+    let compact: String = lower.chars().filter(|c| !c.is_whitespace()).collect();
+    for pat in ["include!(", "option_env!(", "#[path"] {
+        if compact.contains(pat) {
+            return Err(format!("ERR_CODE_BOUNDARY:{pat}"));
+        }
+    }
     Ok(())
+}
+
+pub fn scan_anvil_purity(code: &str) -> Result<(), String> {
+    if code.len() > 65_536 {
+        return Err("ERR_ANVIL_SOURCE_TOO_LARGE".to_string());
+    }
+    let after_comment = if code.starts_with("// Generated via SPITFIRE (RUST_ANVIL)") {
+        code.split_once('\n').map(|(_, rest)| rest).unwrap_or(code)
+    } else {
+        code
+    };
+    let body = after_comment
+        .strip_prefix("#![forbid(unsafe_code)]\n")
+        .unwrap_or(after_comment);
+    if body.contains("#![") {
+        return Err("ERR_ANVIL_INNER_ATTR_FORBIDDEN".to_string());
+    }
+    for tok in body.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+        if tok == "unsafe" || tok == "extern" {
+            return Err(format!("ERR_ANVIL_TOKEN_FORBIDDEN:{tok}"));
+        }
+    }
+    let compact: String = body
+        .to_ascii_lowercase()
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
+    for pat in [
+        "std::fs",
+        "tokio::fs",
+        "core::arch",
+        "std::arch",
+        "std::net",
+        "tokio::net",
+        "std::process",
+        "tokio::process",
+        "std::env",
+        "std::os::",
+        "openoptions",
+        "command::new",
+        "include!(",
+        "include_str!(",
+        "include_bytes!(",
+        "option_env!(",
+        "asm!(",
+        "global_asm!(",
+        "#[path",
+        "#[link",
+        "#[no_mangle",
+        "#[export_name",
+    ] {
+        if compact.contains(pat) {
+            return Err(format!("ERR_ANVIL_PURITY:{pat}"));
+        }
+    }
+    if compact.contains("env!(") {
+        for (idx, _) in compact.match_indices("env!(") {
+            let prev = idx.checked_sub(1).and_then(|i| compact.as_bytes().get(i).copied());
+            if !prev.is_some_and(|b| b.is_ascii_alphanumeric() || b == b'_') {
+                return Err("ERR_ANVIL_PURITY:env!(".to_string());
+            }
+        }
+    }
+    Ok(())
+}
+
+fn summarize_test_failure(t_out: &str, t_err: &str) -> String {
+    let body = if let Some(pos) = t_out.find("failures:") {
+        &t_out[pos..]
+    } else if t_out.len() > 1600 {
+        &t_out[t_out.len() - 1600..]
+    } else {
+        t_out
+    };
+    let mut combined = body.chars().take(1800).collect::<String>();
+    if !t_err.trim().is_empty() {
+        combined.push_str("\nSTDERR:\n");
+        combined.push_str(&t_err.chars().take(600).collect::<String>());
+    }
+    combined.chars().take(2400).collect()
 }
 
 fn check_trusted_bwrap() -> Result<PathBuf, String> {
@@ -304,10 +395,10 @@ fn parse_test_counts(stdout: &str) -> (usize, usize) {
             let parts: Vec<&str> = line.split_whitespace().collect();
             for (i, w) in parts.iter().enumerate() {
                 if *w == "passed;" && i > 0 {
-                    passed = parts[i - 1].parse().unwrap_or(0);
+                    passed += parts[i - 1].parse::<usize>().unwrap_or(0);
                 }
                 if *w == "failed;" && i > 0 {
-                    failed = parts[i - 1].parse().unwrap_or(0);
+                    failed += parts[i - 1].parse::<usize>().unwrap_or(0);
                 }
             }
         }
@@ -315,107 +406,268 @@ fn parse_test_counts(stdout: &str) -> (usize, usize) {
     (passed, failed)
 }
 
-pub fn fire_and_stage(
-    state_dir: &Path,
-    art: &GeneratedArtifact,
-    spec_json: &str,
-) -> Result<SpitfireManifest, String> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SandboxVerdict {
+    pub tests_passed: usize,
+    pub compile_exit_code: i32,
+    pub test_exit_code: i32,
+    pub duration_ms: u128,
+    pub artifact_sha256: String,
+    pub bin_bytes: Option<Vec<u8>>,
+}
+
+fn create_temp_work_dir(id: &str) -> Result<PathBuf, String> {
+    let base = std::env::temp_dir();
+    let mut builder = DirBuilder::new();
+    builder.recursive(false).mode(0o700);
+    for _ in 0..16 {
+        let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let candidate = base.join(format!(
+            "aions-spitfire-{id}-{}-{seq}-{nanos}",
+            std::process::id()
+        ));
+        match builder.create(&candidate) {
+            Ok(()) => return Ok(candidate),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("ERR_WORKDIR:{e}")),
+        }
+    }
+    Err("ERR_WORKDIR_EXHAUSTED".to_string())
+}
+
+pub fn verify_artifact_in_bwrap(art: &GeneratedArtifact) -> Result<SandboxVerdict, String> {
     let start = Instant::now();
     valid_id(&art.id)?;
     scan_code_boundary(&art.rust_source)?;
+    if let Some((crate_ident, ext_tests)) = &art.integration_tests {
+        crate::valid_ident(crate_ident)?;
+        scan_anvil_purity(&art.rust_source)?;
+        scan_anvil_purity(ext_tests)?;
+        scan_code_boundary(ext_tests)?;
+    }
     let bwrap = check_trusted_bwrap()?;
     let (sysroot, rustc_bin) = discover_rustc_and_sysroot()?;
 
-    let _lock = lock_state(state_dir)?;
-    for sub in ["staged", "approved", "rejected"] {
-        if state_dir
-            .join(sub)
-            .join(format!("{}.manifest.json", art.id))
-            .exists()
-        {
-            return Err(format!("ERR_ID_ALREADY_DECIDED_OR_STAGED:{}", art.id));
-        }
-    }
-
-    let work_dir = std::env::temp_dir().join(format!(
-        "aions-spitfire-{}-{}-{}",
-        art.id,
-        std::process::id(),
-        unix_now()
-    ));
-    fs::create_dir_all(&work_dir).map_err(|e| format!("ERR_WORKDIR:{e}"))?;
+    let work_dir = create_temp_work_dir(&art.id)?;
     let src_file = work_dir.join("skill.rs");
     if let Err(e) = fs::write(&src_file, &art.rust_source) {
         let _ = fs::remove_dir_all(&work_dir);
         return Err(format!("ERR_WRITE_SRC:{e}"));
+    }
+    if let Some((_, ext_tests)) = &art.integration_tests {
+        if let Err(e) = fs::write(work_dir.join("anvil_tests.rs"), ext_tests) {
+            let _ = fs::remove_dir_all(&work_dir);
+            return Err(format!("ERR_WRITE_TESTS:{e}"));
+        }
     }
 
     let sysroot_str = sysroot.to_string_lossy().into_owned();
     let work_str = work_dir.to_string_lossy().into_owned();
     let rustc_str = rustc_bin.to_string_lossy().into_owned();
 
-    let compile_args = [
-        "--unshare-net",
-        "--unshare-pid",
-        "--new-session",
-        "--die-with-parent",
-        "--ro-bind",
-        "/usr",
-        "/usr",
-        "--symlink",
-        "usr/lib",
-        "/lib",
-        "--symlink",
-        "usr/lib64",
-        "/lib64",
-        "--symlink",
-        "usr/bin",
-        "/bin",
-        "--ro-bind",
-        "/etc/ld.so.cache",
-        "/etc/ld.so.cache",
-        "--ro-bind-try",
-        "/etc/alternatives",
-        "/etc/alternatives",
-        "--ro-bind",
-        &sysroot_str,
-        &sysroot_str,
-        "--bind",
-        &work_str,
-        "/work",
-        "--tmpfs",
-        "/tmp",
-        "--proc",
-        "/proc",
-        "--dev",
-        "/dev",
-        "--setenv",
-        "PATH",
-        "/usr/bin:/bin",
-        "--setenv",
-        "TMPDIR",
-        "/tmp",
-        &rustc_str,
-        "--edition=2021",
-        "--test",
-        "/work/skill.rs",
-        "-o",
-        "/work/skill_test",
-    ];
-    let (compile_code, _c_out, c_err) = match run_with_timeout(&bwrap, &compile_args, SANDBOX_TIMEOUT) {
-        Ok(v) => v,
-        Err(e) => {
-            let _ = fs::remove_dir_all(&work_dir);
-            return Err(e);
-        }
-    };
-    if compile_code != 0 {
-        let _ = fs::remove_dir_all(&work_dir);
-        return Err(format!(
-            "ERR_RUSTC_TEST_COMPILE_FAILED:{}",
-            c_err.chars().take(400).collect::<String>()
-        ));
-    }
+    let (compile_code, mut bin_bytes_opt, mut artifact_sha_opt) =
+        if let Some((crate_ident, _)) = &art.integration_tests {
+            let lib_args = [
+                "--unshare-net",
+                "--unshare-pid",
+                "--new-session",
+                "--die-with-parent",
+                "--ro-bind",
+                "/usr",
+                "/usr",
+                "--symlink",
+                "usr/lib",
+                "/lib",
+                "--symlink",
+                "usr/lib64",
+                "/lib64",
+                "--symlink",
+                "usr/bin",
+                "/bin",
+                "--ro-bind",
+                "/etc/ld.so.cache",
+                "/etc/ld.so.cache",
+                "--ro-bind-try",
+                "/etc/alternatives",
+                "/etc/alternatives",
+                "--ro-bind",
+                &sysroot_str,
+                &sysroot_str,
+                "--bind",
+                &work_str,
+                "/work",
+                "--tmpfs",
+                "/tmp",
+                "--proc",
+                "/proc",
+                "--dev",
+                "/dev",
+                "--setenv",
+                "PATH",
+                "/usr/bin:/bin",
+                "--setenv",
+                "TMPDIR",
+                "/tmp",
+                &rustc_str,
+                "--edition=2021",
+                "--crate-type=rlib",
+                "--crate-name",
+                crate_ident.as_str(),
+                "/work/skill.rs",
+                "-o",
+                "/work/libskill.rlib",
+            ];
+            let (lc, _lo, l_err) = match run_with_timeout(&bwrap, &lib_args, SANDBOX_TIMEOUT) {
+                Ok(v) => v,
+                Err(e) => {
+                    let _ = fs::remove_dir_all(&work_dir);
+                    return Err(e);
+                }
+            };
+            if lc != 0 {
+                let _ = fs::remove_dir_all(&work_dir);
+                return Err(format!(
+                    "ERR_RUSTC_LIB_COMPILE_FAILED:{}",
+                    l_err.chars().take(2400).collect::<String>()
+                ));
+            }
+            let extern_arg = format!("{crate_ident}=/work/libskill.rlib");
+            let test_compile_args = [
+                "--unshare-net",
+                "--unshare-pid",
+                "--new-session",
+                "--die-with-parent",
+                "--ro-bind",
+                "/usr",
+                "/usr",
+                "--symlink",
+                "usr/lib",
+                "/lib",
+                "--symlink",
+                "usr/lib64",
+                "/lib64",
+                "--symlink",
+                "usr/bin",
+                "/bin",
+                "--ro-bind",
+                "/etc/ld.so.cache",
+                "/etc/ld.so.cache",
+                "--ro-bind-try",
+                "/etc/alternatives",
+                "/etc/alternatives",
+                "--ro-bind",
+                &sysroot_str,
+                &sysroot_str,
+                "--bind",
+                &work_str,
+                "/work",
+                "--tmpfs",
+                "/tmp",
+                "--proc",
+                "/proc",
+                "--dev",
+                "/dev",
+                "--setenv",
+                "PATH",
+                "/usr/bin:/bin",
+                "--setenv",
+                "TMPDIR",
+                "/tmp",
+                &rustc_str,
+                "--edition=2021",
+                "--test",
+                "/work/anvil_tests.rs",
+                "--extern",
+                extern_arg.as_str(),
+                "-o",
+                "/work/skill_test",
+            ];
+            let (tc, _to, t_err) = match run_with_timeout(&bwrap, &test_compile_args, SANDBOX_TIMEOUT) {
+                Ok(v) => v,
+                Err(e) => {
+                    let _ = fs::remove_dir_all(&work_dir);
+                    return Err(e);
+                }
+            };
+            if tc != 0 {
+                let _ = fs::remove_dir_all(&work_dir);
+                return Err(format!(
+                    "ERR_RUSTC_TEST_COMPILE_FAILED:{}",
+                    t_err.chars().take(2400).collect::<String>()
+                ));
+            }
+            let rlib_bytes = fs::read(work_dir.join("libskill.rlib"))
+                .map_err(|e| format!("ERR_READ_RLIB:{e}"))?;
+            (tc, None, Some(sha256_hex(&rlib_bytes)))
+        } else {
+            let compile_args = [
+                "--unshare-net",
+                "--unshare-pid",
+                "--new-session",
+                "--die-with-parent",
+                "--ro-bind",
+                "/usr",
+                "/usr",
+                "--symlink",
+                "usr/lib",
+                "/lib",
+                "--symlink",
+                "usr/lib64",
+                "/lib64",
+                "--symlink",
+                "usr/bin",
+                "/bin",
+                "--ro-bind",
+                "/etc/ld.so.cache",
+                "/etc/ld.so.cache",
+                "--ro-bind-try",
+                "/etc/alternatives",
+                "/etc/alternatives",
+                "--ro-bind",
+                &sysroot_str,
+                &sysroot_str,
+                "--bind",
+                &work_str,
+                "/work",
+                "--tmpfs",
+                "/tmp",
+                "--proc",
+                "/proc",
+                "--dev",
+                "/dev",
+                "--setenv",
+                "PATH",
+                "/usr/bin:/bin",
+                "--setenv",
+                "TMPDIR",
+                "/tmp",
+                &rustc_str,
+                "--edition=2021",
+                "--test",
+                "/work/skill.rs",
+                "-o",
+                "/work/skill_test",
+            ];
+            let (cc, _c_out, c_err) = match run_with_timeout(&bwrap, &compile_args, SANDBOX_TIMEOUT) {
+                Ok(v) => v,
+                Err(e) => {
+                    let _ = fs::remove_dir_all(&work_dir);
+                    return Err(e);
+                }
+            };
+            if cc != 0 {
+                let _ = fs::remove_dir_all(&work_dir);
+                return Err(format!(
+                    "ERR_RUSTC_TEST_COMPILE_FAILED:{}",
+                    c_err.chars().take(400).collect::<String>()
+                ));
+            }
+            (cc, None, None)
+        };
 
     let test_args = [
         "--unshare-net",
@@ -456,6 +708,7 @@ pub fn fire_and_stage(
         "TMPDIR",
         "/tmp",
         "/work/skill_test",
+        "--include-ignored",
         "--nocapture",
     ];
     let (test_code, t_out, t_err) = match run_with_timeout(&bwrap, &test_args, SANDBOX_TIMEOUT) {
@@ -470,12 +723,13 @@ pub fn fire_and_stage(
         let _ = fs::remove_dir_all(&work_dir);
         return Err(format!(
             "ERR_SANDBOX_TESTS_FAILED:exit={test_code}:passed={passed}:failed={failed}:{}",
-            t_err.chars().take(250).collect::<String>()
+            summarize_test_failure(&t_out, &t_err)
         ));
     }
 
-    let mut bin_bytes: Option<Vec<u8>> = None;
-    let artifact_sha = if art.has_main {
+    let artifact_sha = if let Some(sha) = artifact_sha_opt.take() {
+        sha
+    } else if art.has_main {
         let bin_args = [
             "--unshare-net",
             "--unshare-pid",
@@ -540,7 +794,7 @@ pub fn fire_and_stage(
         }
         let bytes = fs::read(work_dir.join("skill_bin")).map_err(|e| format!("ERR_READ_BIN:{e}"))?;
         let sha = sha256_hex(&bytes);
-        bin_bytes = Some(bytes);
+        bin_bytes_opt = Some(bytes);
         sha
     } else {
         let bytes = fs::read(work_dir.join("skill_test")).map_err(|e| format!("ERR_READ_TEST_BIN:{e}"))?;
@@ -549,6 +803,34 @@ pub fn fire_and_stage(
 
     let _ = fs::remove_dir_all(&work_dir);
 
+    Ok(SandboxVerdict {
+        tests_passed: passed,
+        compile_exit_code: compile_code,
+        test_exit_code: test_code,
+        duration_ms: start.elapsed().as_millis(),
+        artifact_sha256: artifact_sha,
+        bin_bytes: bin_bytes_opt,
+    })
+}
+
+pub fn fire_and_stage(
+    state_dir: &Path,
+    art: &GeneratedArtifact,
+    spec_json: &str,
+) -> Result<SpitfireManifest, String> {
+    valid_id(&art.id)?;
+    let _lock = lock_state(state_dir)?;
+    for sub in ["staged", "approved", "rejected"] {
+        if state_dir
+            .join(sub)
+            .join(format!("{}.manifest.json", art.id))
+            .exists()
+        {
+            return Err(format!("ERR_ID_ALREADY_DECIDED_OR_STAGED:{}", art.id));
+        }
+    }
+
+    let verdict = verify_artifact_in_bwrap(art)?;
     let staged_dir = state_dir.join("staged");
     let source_sha = sha256_hex(art.rust_source.as_bytes());
     let spec_sha = sha256_hex(spec_json.as_bytes());
@@ -559,12 +841,12 @@ pub fn fire_and_stage(
     let approval_token = format!(
         "{}-{}",
         art.id,
-        &sha256_hex(format!("{source_sha}:{artifact_sha}:{spec_sha}").as_bytes())[..12]
+        &sha256_hex(format!("{source_sha}:{}:{spec_sha}", verdict.artifact_sha256).as_bytes())[..12]
     );
 
     write_atomic(&staged_dir.join(format!("{}.rs", art.id)), art.rust_source.as_bytes(), 0o600)?;
     write_atomic(&staged_dir.join(format!("{}.spec.json", art.id)), spec_json.as_bytes(), 0o600)?;
-    if let Some(bytes) = &bin_bytes {
+    if let Some(bytes) = &verdict.bin_bytes {
         write_atomic(&staged_dir.join(format!("{}.bin", art.id)), bytes, 0o600)?;
     }
     if let (Some(name), Some(content)) = (&art.extra_artifact_name, &art.extra_artifact_content) {
@@ -577,13 +859,13 @@ pub fn fire_and_stage(
         status: "STAGED_AWAITING_OWNER".to_string(),
         created_ts_unix: unix_now(),
         source_sha256: source_sha,
-        artifact_sha256: artifact_sha,
+        artifact_sha256: verdict.artifact_sha256,
         spec_sha256: spec_sha,
         has_main: art.has_main,
-        tests_passed: passed,
-        compile_exit_code: compile_code,
-        test_exit_code: test_code,
-        duration_ms: start.elapsed().as_millis(),
+        tests_passed: verdict.tests_passed,
+        compile_exit_code: verdict.compile_exit_code,
+        test_exit_code: verdict.test_exit_code,
+        duration_ms: verdict.duration_ms,
         approval_token,
         extra_artifact_name: art.extra_artifact_name.clone(),
         extra_artifact_sha256: extra_sha,
