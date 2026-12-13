@@ -39,6 +39,10 @@
    - Deterministic tool revolver for local LLM agents: one tool, JSON chambers, shell-free native Linux commands, write steps never run, state snapshots in git (`15 ms` status vs `688 ms` live), auto gate before the model answers, and live Engram facts over time (`1–16 µs`, closed metrics only). EN/PL docs in the crate README. ([3-min origin & 25-replay wiretap video](https://youtu.be/OVHGnFwuwBE))
    - **PL:** deterministyczny rewolwer narzędzi: jedno narzędzie, komory w JSON, komendy Linuksa bez powłoki, stan w gicie, bramka przed odpowiedzią modelu i żywy Engram ze zmianami w czasie.
 
+8. **`crates/aions-spitfire` (`MIT`, new):**
+   - Standalone deterministic codegen & formal verification forge (separate from runtime `aions-revolver`): `#![forbid(unsafe_code)]`, 4 deterministic chambers (`TEMPLATE_INSPECTOR`, `STATE_MACHINE` with pre-compile reachability/deadlock proof, `DATA_CONTRACT` fixed-point `i128` validator, `OPENAPI_CHAMBERS` read-only `GET` generator), hermetic `bwrap --unshare-net --unshare-pid` `rustc --test` verification under a shared deadline, `flock` + `create_new` atomic staging, and owner-token approval. EN/PL docs in [`crates/aions-spitfire/README.md`](crates/aions-spitfire/README.md).
+   - **PL:** samodzielna kuźnia deterministycznej generacji kodu (osobna od rewolweru): 4 komory (szablony/inspektory tylko do odczytu, maszyny stanów FSM z dowodem grafu przed kompilacją, kontrakty `i128` bez floatów, komory `GET` z OpenAPI) + weryfikacja `rustc --test` w `bwrap --unshare-net --unshare-pid`.
+
 ## Upstream `#![no_std]` Rust Kernel Contributions (`nvdriver/nvdriver`)
 
 - [`nvdriver/nvdriver#969`](https://github.com/nvdriver/nvdriver/pull/969) — **MERGED** (`rmapi: fix Tesla M60 short name and Tesla P40 PCIe CE caps parity`, verified on physical `Tesla P40` CUDA silicon!)
