@@ -10,7 +10,11 @@
 
 100% Pure-Rust (Zero-Python) deterministic AI Office, 19–52 µs RAM Engram Fact Store, Reliability Core & Full-Duplex Voice Harness for Local LLMs (`Qwen3.6-35B-A3B` / `Bielik-11B-v3.2`).
 
-**[Live Landing & Beta](https://aions.lore-arc.org)** · **[Interactive Cockpit Demo](https://aions.lore-arc.org/demo)** · **[GitHub Profile](https://github.com/Marcin-Szul)**
+**[Live Landing & Beta](https://aions.lore-arc.org)** · **[Watch 3-Min Live Session (YouTube 1080p)](https://youtu.be/OVHGnFwuwBE)** · **[Interactive Cockpit Demo](https://aions.lore-arc.org/demo)** · **[GitHub Profile](https://github.com/Marcin-Szul)**
+
+[![AIONS WEB: Multi-Vendor Resilience & 25 HTTP Wiretap Replays -> crates/aions-revolver](assets/aions-revolver-origin.gif)](https://youtu.be/OVHGnFwuwBE)
+
+> **Watch the full 3-min 1080p engineering session on YouTube:** https://youtu.be/OVHGnFwuwBE — unedited `AIONS WEB` recording: middle pane (`CONSIGLIERE`) hits `Individual quota reached` while `Claude`, local `MiMi 35B MoE` (`Tesla P40`), and `Bielik 11B v3.2` (`8 GB Tesla M60`) keep shipping, running a live HTTP wiretap on `llama.cpp` + 25 controlled replays (`0/5 -> 3/5`) that led to `crates/aions-revolver`.
 
 ## What's Inside (`v0.5.0`)
 
@@ -32,7 +36,7 @@
    - Pure-Rust cryptographic `SHA-256` receipt verifier & adversarial `D51-B` anti-hallucination trap suite (`cargo run -- verify receipts`, `10/10` tests) for `AIONS FGI-CORTEX` ([standalone repo](https://github.com/Marcin-Szul/aions-cortex-benchmarks)).
 
 7. **`crates/aions-revolver` (`MIT`, new in `v0.5.0`):**
-   - Deterministic tool revolver for local LLM agents: one tool, JSON chambers, shell-free native Linux commands, write steps never run, state snapshots in git (`15 ms` status vs `688 ms` live), auto gate before the model answers, and live Engram facts over time (`1–16 µs`, closed metrics only). EN/PL docs in the crate README.
+   - Deterministic tool revolver for local LLM agents: one tool, JSON chambers, shell-free native Linux commands, write steps never run, state snapshots in git (`15 ms` status vs `688 ms` live), auto gate before the model answers, and live Engram facts over time (`1–16 µs`, closed metrics only). EN/PL docs in the crate README. ([3-min origin & 25-replay wiretap video](https://youtu.be/OVHGnFwuwBE))
    - **PL:** deterministyczny rewolwer narzędzi: jedno narzędzie, komory w JSON, komendy Linuksa bez powłoki, stan w gicie, bramka przed odpowiedzią modelu i żywy Engram ze zmianami w czasie.
 
 ## Upstream `#![no_std]` Rust Kernel Contributions (`nvdriver/nvdriver`)
