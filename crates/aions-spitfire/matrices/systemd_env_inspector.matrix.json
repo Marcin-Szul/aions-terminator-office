@@ -20,7 +20,7 @@
   },
   "spec_template": {
     "id": "$artifact_id",
-    "allow_roots": ["/etc/aions", "/var/lib/aions"],
+    "allow_roots": ["/etc/aions", "/srv/workspace/runtime"],
     "max_bytes": "$param:max_bytes",
     "mode": {
       "kind": "key_value",

@@ -1,0 +1,11 @@
+[package]
+name = "aions-smack"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Deterministic editorial state machine, Typst/FFmpeg media forge, 20-minute honey distiller, and zero-omission WAL outbox."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

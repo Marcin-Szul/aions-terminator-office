@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 
 use crate::sandbox::{
     fire_and_stage, lock_state, verify_artifact_in_bwrap, write_atomic, SpitfireManifest,
@@ -743,7 +742,7 @@ pub fn pre_aim_prompt_until(
         ("freelance_escrow_milestone", &["escrow", "milestone", "freelance"]),
         ("pull_request_qc_gate", &["qc", "merge", "pull_request", "bramk"]),
         ("incident_sla_lifecycle", &["incident", "sla", "awari"]),
-        ("uk_council_case_tracker", &["council", "urzad", "urzęd", "municipality", "skarg"]),
+        ("uk_council_case_tracker", &["council", "urzad", "urzęd", "kirklees", "skarg"]),
         ("github_rest_readonly", &["github"]),
         ("stripe_billing_readonly", &["stripe", "billing"]),
         ("cloudflare_zone_readonly", &["cloudflare", "dns", "worker"]),

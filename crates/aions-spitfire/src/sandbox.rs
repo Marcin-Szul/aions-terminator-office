@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 
 use crate::{sha256_hex, unix_now, valid_id, ChamberKind, GeneratedArtifact};
 use serde::{Deserialize, Serialize};
@@ -204,7 +203,49 @@ pub fn scan_anvil_purity(code: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn summarize_test_failure(t_out: &str, t_err: &str) -> String {
+fn extract_skill_panic_lines(text: &str) -> Vec<usize> {
+    let mut lines = Vec::new();
+    let needle = "/work/skill.rs:";
+    let mut rest = text;
+    while let Some(pos) = rest.find(needle) {
+        let after = &rest[pos + needle.len()..];
+        let digits: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if let Ok(ln) = digits.parse::<usize>() {
+            if ln > 0 && !lines.contains(&ln) {
+                lines.push(ln);
+                if lines.len() >= 3 {
+                    break;
+                }
+            }
+        }
+        rest = after;
+    }
+    lines
+}
+
+fn summarize_test_failure(t_out: &str, t_err: &str, skill_rs: &str, _has_hidden_tests: bool) -> String {
+    let mut panic_lines = extract_skill_panic_lines(t_err);
+    for ln in extract_skill_panic_lines(t_out) {
+        if !panic_lines.contains(&ln) && panic_lines.len() < 3 {
+            panic_lines.push(ln);
+        }
+    }
+    let mut skill_ctx = String::new();
+    if !panic_lines.is_empty() {
+        let src_lines: Vec<&str> = skill_rs.lines().collect();
+        for ln in &panic_lines {
+            if *ln <= src_lines.len() {
+                skill_ctx.push_str(&format!("\nSKILL_SOURCE /work/skill.rs:{ln}:\n"));
+                let start = ln.saturating_sub(2);
+                let end = (*ln + 1).min(src_lines.len());
+                for idx in start..end {
+                    let marker = if idx + 1 == *ln { ">" } else { " " };
+                    skill_ctx.push_str(&format!("  {marker}{:3}: {}\n", idx + 1, src_lines[idx]));
+                }
+            }
+        }
+    }
+
     let body = if let Some(pos) = t_out.find("failures:") {
         &t_out[pos..]
     } else if t_out.len() > 1600 {
@@ -212,12 +253,21 @@ fn summarize_test_failure(t_out: &str, t_err: &str) -> String {
     } else {
         t_out
     };
-    let mut combined = body.chars().take(1800).collect::<String>();
+    let mut combined = String::new();
     if !t_err.trim().is_empty() {
-        combined.push_str("\nSTDERR:\n");
-        combined.push_str(&t_err.chars().take(600).collect::<String>());
+        combined.push_str("STDERR:\n");
+        combined.push_str(&t_err.chars().take(1100).collect::<String>());
     }
-    combined.chars().take(2400).collect()
+    if !skill_ctx.is_empty() {
+        combined.push_str(&skill_ctx.chars().take(600).collect::<String>());
+    }
+    if !body.trim().is_empty() {
+        if !combined.is_empty() {
+            combined.push('\n');
+        }
+        combined.push_str(&body.chars().take(1000).collect::<String>());
+    }
+    combined.chars().take(2700).collect()
 }
 
 fn check_trusted_bwrap() -> Result<PathBuf, String> {
@@ -597,7 +647,7 @@ pub fn verify_artifact_in_bwrap(art: &GeneratedArtifact) -> Result<SandboxVerdic
                 let _ = fs::remove_dir_all(&work_dir);
                 return Err(format!(
                     "ERR_RUSTC_TEST_COMPILE_FAILED:{}",
-                    t_err.chars().take(2400).collect::<String>()
+                    t_err.chars().take(2000).collect::<String>()
                 ));
             }
             let rlib_bytes = fs::read(work_dir.join("libskill.rlib"))
@@ -723,7 +773,7 @@ pub fn verify_artifact_in_bwrap(art: &GeneratedArtifact) -> Result<SandboxVerdic
         let _ = fs::remove_dir_all(&work_dir);
         return Err(format!(
             "ERR_SANDBOX_TESTS_FAILED:exit={test_code}:passed={passed}:failed={failed}:{}",
-            summarize_test_failure(&t_out, &t_err)
+            summarize_test_failure(&t_out, &t_err, &art.rust_source, art.integration_tests.is_some())
         ));
     }
 

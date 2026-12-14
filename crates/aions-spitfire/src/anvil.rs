@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 
 use crate::chambers::{gen_rust_anvil, RustAnvilSpec};
 use crate::sandbox::{fire_and_stage, lock_state, scan_anvil_purity, write_atomic, SpitfireManifest};
@@ -18,6 +17,8 @@ pub struct AnvilContract {
     pub crate_name: String,
     pub brief: String,
     pub starter_lib_rs: String,
+    #[serde(default)]
+    pub public_tests_rs: String,
     pub immutable_tests_rs: String,
     pub tests_sha256: String,
     pub created_ts_unix: u64,
@@ -29,6 +30,7 @@ pub struct AnvilContractView {
     pub crate_name: String,
     pub brief: String,
     pub starter_lib_rs: String,
+    pub public_tests_rs: String,
     pub tests_sha256: String,
     pub created_ts_unix: u64,
 }
@@ -40,6 +42,7 @@ impl From<&AnvilContract> for AnvilContractView {
             crate_name: c.crate_name.clone(),
             brief: c.brief.clone(),
             starter_lib_rs: c.starter_lib_rs.clone(),
+            public_tests_rs: c.public_tests_rs.clone(),
             tests_sha256: c.tests_sha256.clone(),
             created_ts_unix: c.created_ts_unix,
         }
@@ -78,6 +81,7 @@ pub fn lock_contract(
         crate_name: crate_name.to_string(),
         brief: brief.to_string(),
         starter_lib_rs: starter_lib_rs.to_string(),
+        public_tests_rs: String::new(),
         immutable_tests_rs: immutable_tests_rs.to_string(),
         tests_sha256: sha256_hex(immutable_tests_rs.as_bytes()),
         created_ts_unix: unix_now(),
@@ -243,6 +247,7 @@ fn negative_edge() {
         )
         .unwrap();
         assert_eq!(view.contract_id, "adder_v1");
+        assert_eq!(view.public_tests_rs, "");
 
         // Re-locking same contract_id must fail
         assert!(lock_contract(&d, "adder_v1", "my_adder", "b", "s", tests_rs)

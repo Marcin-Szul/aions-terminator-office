@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 
 use crate::{sha256_hex, to_pascal_case, valid_id, valid_ident, ChamberKind};
 use serde::{Deserialize, Serialize};

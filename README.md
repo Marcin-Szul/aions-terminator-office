@@ -57,3 +57,8 @@
 
 - [`aaif-goose/goose#14116`](https://github.com/aaif-goose/goose/pull/14116) — **OPEN** (`40/40` CI PASS, `github_copilot` non-streaming HTTP retry)
 - [`modelcontextprotocol/rust-sdk#1608`](https://github.com/modelcontextprotocol/rust-sdk/pull/1608) — **OPEN** (request-wise SSE priming `sse_retry` propagation & shared `LocalSessionManager` isolation)
+
+## Latest Release Highlights (2026-12-14)
+
+- **`aions-smack` (`v0.1.0`):** Deterministic leak-gate, 6-channel campaign compiler (`blog`, `x`, `linkedin`, `ai_lounge`, `discord`, `telegram`), and video distillation planner (`SMACKMY BITH UP`).
+- **Non-Thinking `fast` Default + `aions-spitfire`:** **90/90 (100%)** on Aider Polyglot Rust (`pig_latin` 22/22, `bowling` 31/31, `poker` 37/37) on a single 24 GB Tesla P40 (`Qwen3.6-35B-A3B`, `enable_thinking: false`, MTP-2).
