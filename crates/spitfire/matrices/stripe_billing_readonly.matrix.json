@@ -1,0 +1,42 @@
+{
+  "matrix_id": "stripe_billing_readonly",
+  "version": "1.0.0",
+  "title": "Stripe Billing Read-Only Chambers",
+  "description": "Generates read-only GET Revolver chambers for Stripe customers, subscriptions, and invoices.",
+  "category": "apis",
+  "author": "aions_official",
+  "license": "Apache-2.0",
+  "source_attribution": "Stripe OpenAPI v3 read-only billing subset (Apache-2.0)",
+  "tier": "armory_pro",
+  "chamber": "OPENAPI_CHAMBERS",
+  "params": {
+    "service_prefix": {
+      "kind": "ident",
+      "default": "stripe",
+      "description": "Prefix for generated Revolver chamber names"
+    },
+    "base_url": {
+      "kind": "https_url",
+      "default": "https://api.stripe.com",
+      "description": "Stripe API base URL"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "service_prefix": "$param:service_prefix",
+    "base_url": "$param:base_url",
+    "openapi": {
+      "paths": {
+        "/v1/customers": {
+          "get": { "summary": "List customers", "parameters": [{ "name": "limit" }, { "name": "email" }] }
+        },
+        "/v1/subscriptions": {
+          "get": { "summary": "List subscriptions", "parameters": [{ "name": "customer" }, { "name": "status" }] }
+        },
+        "/v1/invoices": {
+          "get": { "summary": "List invoices", "parameters": [{ "name": "customer" }, { "name": "status" }] }
+        }
+      }
+    }
+  }
+}

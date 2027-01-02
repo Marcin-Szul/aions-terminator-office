@@ -1,0 +1,22 @@
+[package]
+name = "spitfire"
+version = "0.4.0"
+edition = "2021"
+license = "MIT"
+description = "Deterministic verification & formal contract forge for AI agents — state machines, integer data contracts, and locked Rust specs verified in a hermetic zero-network sandbox."
+readme = "README.md"
+keywords = ["ai-agents", "governance", "verification", "state-machine", "sandbox"]
+categories = ["development-tools", "command-line-utilities"]
+
+[lib]
+name = "spitfire"
+path = "src/lib.rs"
+
+[[bin]]
+name = "spitfire"
+path = "src/bin/spitfire.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

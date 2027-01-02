@@ -1,0 +1,42 @@
+{
+  "matrix_id": "cloudflare_zone_readonly",
+  "version": "1.0.0",
+  "title": "Cloudflare Zone & Workers Read-Only Chambers",
+  "description": "Generates read-only GET Revolver chambers for Cloudflare zones, DNS records, and Workers scripts.",
+  "category": "apis",
+  "author": "aions_official",
+  "license": "Apache-2.0",
+  "source_attribution": "Cloudflare OpenAPI v4 read-only subset (Apache-2.0)",
+  "tier": "armory_pro",
+  "chamber": "OPENAPI_CHAMBERS",
+  "params": {
+    "service_prefix": {
+      "kind": "ident",
+      "default": "cf",
+      "description": "Prefix for generated Revolver chamber names"
+    },
+    "base_url": {
+      "kind": "https_url",
+      "default": "https://api.cloudflare.com",
+      "description": "Cloudflare API base URL"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "service_prefix": "$param:service_prefix",
+    "base_url": "$param:base_url",
+    "openapi": {
+      "paths": {
+        "/client/v4/zones": {
+          "get": { "summary": "List Cloudflare zones", "parameters": [{ "name": "name" }, { "name": "status" }] }
+        },
+        "/client/v4/zones/{zone_id}/dns_records": {
+          "get": { "summary": "List DNS records for a zone", "parameters": [{ "name": "zone_id" }, { "name": "type" }] }
+        },
+        "/client/v4/accounts/{account_id}/workers/scripts": {
+          "get": { "summary": "List Workers scripts", "parameters": [{ "name": "account_id" }] }
+        }
+      }
+    }
+  }
+}

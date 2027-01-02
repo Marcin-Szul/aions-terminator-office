@@ -1,0 +1,54 @@
+{
+  "matrix_id": "ai_agent_tool_gate",
+  "version": "1.0.0",
+  "title": "AI Agent Tool Approval Gate FSM",
+  "description": "Enforces deterministic policy check and human sign-off before high-risk AI tool execution.",
+  "category": "governance",
+  "author": "spitfire_official",
+  "license": "MIT",
+  "source_attribution": "Spitfire AI Governance Starter (MIT)",
+  "tier": "free_starter",
+  "chamber": "STATE_MACHINE",
+  "params": {
+    "exec_stage": {
+      "kind": "enum",
+      "allowed": [
+        "executed",
+        "committed",
+        "dispatched"
+      ],
+      "default": "executed",
+      "description": "Terminal success state after policy & human verification"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "states": [
+      "proposed",
+      "policy_checked",
+      "awaiting_human",
+      "$param:exec_stage",
+      "blocked"
+    ],
+    "events": [
+      "check_policy",
+      "require_human",
+      "auto_approve",
+      "human_approve",
+      "deny"
+    ],
+    "initial": "proposed",
+    "terminal": [
+      "$param:exec_stage",
+      "blocked"
+    ],
+    "transitions": [
+      { "from": "proposed", "event": "check_policy", "to": "policy_checked" },
+      { "from": "policy_checked", "event": "require_human", "to": "awaiting_human" },
+      { "from": "policy_checked", "event": "auto_approve", "to": "$param:exec_stage" },
+      { "from": "policy_checked", "event": "deny", "to": "blocked" },
+      { "from": "awaiting_human", "event": "human_approve", "to": "$param:exec_stage" },
+      { "from": "awaiting_human", "event": "deny", "to": "blocked" }
+    ]
+  }
+}

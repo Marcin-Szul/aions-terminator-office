@@ -1,0 +1,35 @@
+{
+  "matrix_id": "pull_request_qc_gate",
+  "version": "1.0.0",
+  "title": "Builder / Inspector / Owner QC Gate FSM",
+  "description": "Enforces independent Inspector QC and Owner approval before final merge or deploy.",
+  "category": "devops",
+  "author": "aions_official",
+  "license": "MIT",
+  "source_attribution": "AIONS Crew Protocol QC Gate (MIT)",
+  "tier": "free_starter",
+  "chamber": "STATE_MACHINE",
+  "params": {
+    "final_stage": {
+      "kind": "enum",
+      "allowed": ["merged_main", "deployed_prod", "released_tag"],
+      "default": "merged_main",
+      "description": "Terminal release state after Owner GO"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "states": ["feature_wip", "in_qc", "qc_failed", "awaiting_owner", "$param:final_stage", "abandoned"],
+    "events": ["request_qc", "qc_pass", "qc_fail", "rework", "owner_go", "owner_reject"],
+    "initial": "feature_wip",
+    "terminal": ["$param:final_stage", "abandoned"],
+    "transitions": [
+      { "from": "feature_wip", "event": "request_qc", "to": "in_qc" },
+      { "from": "in_qc", "event": "qc_pass", "to": "awaiting_owner" },
+      { "from": "in_qc", "event": "qc_fail", "to": "qc_failed" },
+      { "from": "qc_failed", "event": "rework", "to": "in_qc" },
+      { "from": "awaiting_owner", "event": "owner_go", "to": "$param:final_stage" },
+      { "from": "awaiting_owner", "event": "owner_reject", "to": "abandoned" }
+    ]
+  }
+}

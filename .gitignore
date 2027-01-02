@@ -1,0 +1,5 @@
+/target
+/.spitfire
+/.spitfire-demo
+*.log
+.DS_Store

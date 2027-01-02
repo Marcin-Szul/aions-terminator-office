@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/spitfire",
+    "crates/agent-reliability-core",
+]
+
+[profile.release]
+opt-level = 3

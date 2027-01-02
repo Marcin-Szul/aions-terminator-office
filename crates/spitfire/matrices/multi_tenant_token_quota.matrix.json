@@ -1,0 +1,41 @@
+{
+  "matrix_id": "multi_tenant_token_quota",
+  "version": "1.0.0",
+  "title": "Multi-Tenant AI Token Budget Contract",
+  "description": "Enforces integer micro-USD prompt and completion budgets plus tenant governance fee in basis points with zero floating-point drift.",
+  "category": "governance",
+  "author": "spitfire_official",
+  "license": "MIT",
+  "source_attribution": "Spitfire AI Governance Starter (MIT)",
+  "tier": "free_starter",
+  "chamber": "DATA_CONTRACT",
+  "params": {
+    "max_budget_micro_usd": {
+      "kind": "int",
+      "min": 1000,
+      "max": 100000000000,
+      "default": 50000000,
+      "description": "Maximum allowed micro-USD per tenant request budget"
+    },
+    "governance_fee_bps": {
+      "kind": "int",
+      "min": 0,
+      "max": 2500,
+      "default": 250,
+      "description": "Audit and policy overhead in basis points (250 = 2.5%)"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "fields": {
+      "tenant_id": { "kind": "ascii_ident" },
+      "max_tokens": { "kind": "bounded_i64", "min": 1, "max": 262144 },
+      "prompt_micro_usd": { "kind": "money_minor_i128", "min": 0, "max": "$param:max_budget_micro_usd" },
+      "completion_micro_usd": { "kind": "money_minor_i128", "min": 0, "max": "$param:max_budget_micro_usd" }
+    },
+    "totals": {
+      "total_micro_usd": { "kind": "sum_money", "fields": ["prompt_micro_usd", "completion_micro_usd"] },
+      "governance_fee_micro_usd": { "kind": "rate_bps", "field": "prompt_micro_usd", "bps": "$param:governance_fee_bps" }
+    }
+  }
+}

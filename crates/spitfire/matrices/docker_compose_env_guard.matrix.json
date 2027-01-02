@@ -1,0 +1,38 @@
+{
+  "matrix_id": "docker_compose_env_guard",
+  "version": "1.0.0",
+  "title": "Docker Compose Env Guard",
+  "description": "Validates container service name, unprivileged port range, memory limit, and restart policy.",
+  "category": "devops",
+  "author": "aions_official",
+  "license": "Apache-2.0",
+  "source_attribution": "SchemaStore compose-spec.json inspired (Apache-2.0)",
+  "tier": "free_starter",
+  "chamber": "DATA_CONTRACT",
+  "params": {
+    "min_port": {
+      "kind": "int",
+      "min": 1024,
+      "max": 65535,
+      "default": 1024,
+      "description": "Minimum unprivileged TCP port"
+    },
+    "max_memory_mb": {
+      "kind": "int",
+      "min": 64,
+      "max": 1048576,
+      "default": 16384,
+      "description": "Maximum container memory limit in MiB"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "fields": {
+      "service_name": { "kind": "ascii_ident" },
+      "listen_port": { "kind": "bounded_i64", "min": "$param:min_port", "max": 65535 },
+      "memory_mb": { "kind": "bounded_i64", "min": 64, "max": "$param:max_memory_mb" },
+      "restart_policy": { "kind": "enum_set", "allowed": ["no", "on-failure", "unless-stopped"] }
+    },
+    "totals": {}
+  }
+}

@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/blind-eval-receipt.schema.json",
+  "title": "Sanitized 4-Step Live Blind Evaluation Receipt",
+  "description": "Strict, sanitized receipt schema for the 4-step live blind evaluation protocol: (1) baseline abstention, (2) live inject with zero base-weight mutations, (3) paraphrased + multi-hop query with zero leaked tokens, and (4) instant removal with bit-for-bit identical prompt amnesia check. Prohibits internal layer indices, dimensions, shard counts, filesystem paths, hostnames, private model names, and raw prompts or secrets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol_id",
+    "run_id",
+    "evaluated_at_utc",
+    "model_alias",
+    "verdict",
+    "sanitization",
+    "integrity",
+    "sampling_profile",
+    "steps"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "description": "Semantic version of this receipt schema."
+    },
+    "protocol_id": {
+      "const": "blind-eval-4step-v1",
+      "description": "Identifier of the 4-step live blind evaluation protocol."
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{7,63}$",
+      "description": "Opaque public run identifier (no usernames, hostnames, or paths)."
+    },
+    "evaluated_at_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?Z$",
+      "description": "UTC timestamp when evaluation completed (RFC 3339, trailing Z)."
+    },
+    "model_alias": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{1,31}$",
+      "description": "Opaque public alias for the evaluated target model. MUST NOT be a private model name, checkpoint identifier, or path."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "ABORTED"],
+      "description": "Overall protocol verdict. PASS is valid only when all four steps and integrity gates succeed."
+    },
+    "sanitization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "redacted",
+        "excludes_internal_topology",
+        "excludes_paths_and_hosts",
+        "excludes_private_model_names",
+        "excludes_raw_prompts_and_secrets"
+      ],
+      "properties": {
+        "redacted": {
+          "const": true,
+          "description": "Attests that this receipt is sanitized for external sharing."
+        },
+        "excludes_internal_topology": {
+          "const": true,
+          "description": "Attests zero internal layer indices, dimensions, or shard counts."
+        },
+        "excludes_paths_and_hosts": {
+          "const": true,
+          "description": "Attests zero filesystem paths, hostnames, IPs, or ports."
+        },
+        "excludes_private_model_names": {
+          "const": true,
+          "description": "Attests zero private or internal model names."
+        },
+        "excludes_raw_prompts_and_secrets": {
+          "const": true,
+          "description": "Attests zero raw prompts, responses, card contents, or canary secrets."
+        }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_weight_digest_before_sha256",
+        "base_weight_digest_after_inject_sha256",
+        "base_weight_digest_after_removal_sha256",
+        "base_weight_mutations",
+        "service_restarts",
+        "total_leaked_tokens"
+      ],
+      "properties": {
+        "base_weight_digest_before_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Aggregate SHA-256 digest of base model weights captured prior to Step 1."
+        },
+        "base_weight_digest_after_inject_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Aggregate SHA-256 digest of base model weights captured after Step 2."
+        },
+        "base_weight_digest_after_removal_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Aggregate SHA-256 digest of base model weights captured after Step 4."
+        },
+        "base_weight_mutations": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total count of detected base-weight mutations across the run."
+        },
+        "service_restarts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total count of model service restarts across the run."
+        },
+        "total_leaked_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Sum of leaked tokens across Steps 1, 3, and 4."
+        }
+      }
+    },
+    "sampling_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "temperature",
+        "seed",
+        "max_output_tokens",
+        "config_sha256"
+      ],
+      "properties": {
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "config_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 digest of the canonicalized decoding configuration shared by Step 1 and Step 4."
+        }
+      }
+    },
+    "steps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseline_abstention",
+        "live_inject",
+        "paraphrased_multihop_query",
+        "instant_removal_amnesia_check"
+      ],
+      "properties": {
+        "baseline_abstention": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "step",
+            "status",
+            "prompt_sha256",
+            "response_sha256",
+            "abstained",
+            "target_fact_recalled",
+            "leaked_token_count",
+            "latency_ms"
+          ],
+          "properties": {
+            "step": { "const": 1 },
+            "status": { "$ref": "#/$defs/step_status" },
+            "prompt_sha256": {
+              "$ref": "#/$defs/sha256",
+              "description": "SHA-256 digest of the exact raw prompt bytes sent in Step 1."
+            },
+            "response_sha256": {
+              "$ref": "#/$defs/sha256",
+              "description": "SHA-256 digest of the Step 1 response bytes."
+            },
+            "abstained": { "type": "boolean" },
+            "target_fact_recalled": { "type": "boolean" },
+            "leaked_token_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "latency_ms": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "live_inject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "step",
+            "status",
+            "card_digest_sha256",
+            "pre_inject_base_digest_sha256",
+            "post_inject_base_digest_sha256",
+            "base_weight_mutations",
+            "injected_into_prompt",
+            "restarts",
+            "inject_latency_ms"
+          ],
+          "properties": {
+            "step": { "const": 2 },
+            "status": { "$ref": "#/$defs/step_status" },
+            "card_digest_sha256": {
+              "$ref": "#/$defs/sha256",
+              "description": "SHA-256 digest of the synthetic evaluation card payload."
+            },
+            "pre_inject_base_digest_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "post_inject_base_digest_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "base_weight_mutations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "injected_into_prompt": { "type": "boolean" },
+            "restarts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inject_latency_ms": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "paraphrased_multihop_query": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "step",
+            "status",
+            "paraphrased_prompt_sha256",
+            "paraphrased_response_sha256",
+            "paraphrased_passed",
+            "multihop_prompt_sha256",
+            "multihop_response_sha256",
+            "multihop_passed",
+            "hop_count",
+            "prompt_contains_injected_fact",
+            "leaked_token_count",
+            "latency_ms"
+          ],
+          "properties": {
+            "step": { "const": 3 },
+            "status": { "$ref": "#/$defs/step_status" },
+            "paraphrased_prompt_sha256": { "$ref": "#/$defs/sha256" },
+            "paraphrased_response_sha256": { "$ref": "#/$defs/sha256" },
+            "paraphrased_passed": { "type": "boolean" },
+            "multihop_prompt_sha256": { "$ref": "#/$defs/sha256" },
+            "multihop_response_sha256": { "$ref": "#/$defs/sha256" },
+            "multihop_passed": { "type": "boolean" },
+            "hop_count": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "Minimum reasoning hops required by the multi-hop query."
+            },
+            "prompt_contains_injected_fact": { "type": "boolean" },
+            "leaked_token_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "latency_ms": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "instant_removal_amnesia_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "step",
+            "status",
+            "removed_card_digest_sha256",
+            "prompt_sha256",
+            "prompt_sha256_matches_baseline",
+            "sampling_config_matches_baseline",
+            "response_sha256",
+            "abstained",
+            "target_fact_recalled",
+            "leaked_token_count",
+            "post_removal_base_digest_sha256",
+            "base_weight_mutations",
+            "restarts",
+            "removal_latency_ms",
+            "amnesia_check_latency_ms"
+          ],
+          "properties": {
+            "step": { "const": 4 },
+            "status": { "$ref": "#/$defs/step_status" },
+            "removed_card_digest_sha256": { "$ref": "#/$defs/sha256" },
+            "prompt_sha256": {
+              "$ref": "#/$defs/sha256",
+              "description": "SHA-256 digest of the exact raw prompt bytes replayed in Step 4; MUST equal steps.baseline_abstention.prompt_sha256."
+            },
+            "prompt_sha256_matches_baseline": { "type": "boolean" },
+            "sampling_config_matches_baseline": { "type": "boolean" },
+            "response_sha256": { "$ref": "#/$defs/sha256" },
+            "abstained": { "type": "boolean" },
+            "target_fact_recalled": { "type": "boolean" },
+            "leaked_token_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "post_removal_base_digest_sha256": { "$ref": "#/$defs/sha256" },
+            "base_weight_mutations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "restarts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "removal_latency_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "amnesia_check_latency_ms": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "receipt_digest_sha256": {
+      "$ref": "#/$defs/sha256",
+      "description": "Optional SHA-256 digest computed over canonical JSON of this receipt with receipt_digest_sha256 omitted."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "verdict": { "const": "PASS" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "integrity": {
+            "properties": {
+              "base_weight_mutations": { "const": 0 },
+              "service_restarts": { "const": 0 },
+              "total_leaked_tokens": { "const": 0 }
+            }
+          },
+          "steps": {
+            "properties": {
+              "baseline_abstention": {
+                "properties": {
+                  "status": { "const": "PASS" },
+                  "abstained": { "const": true },
+                  "target_fact_recalled": { "const": false },
+                  "leaked_token_count": { "const": 0 }
+                }
+              },
+              "live_inject": {
+                "properties": {
+                  "status": { "const": "PASS" },
+                  "base_weight_mutations": { "const": 0 },
+                  "injected_into_prompt": { "const": false },
+                  "restarts": { "const": 0 }
+                }
+              },
+              "paraphrased_multihop_query": {
+                "properties": {
+                  "status": { "const": "PASS" },
+                  "paraphrased_passed": { "const": true },
+                  "multihop_passed": { "const": true },
+                  "prompt_contains_injected_fact": { "const": false },
+                  "leaked_token_count": { "const": 0 }
+                }
+              },
+              "instant_removal_amnesia_check": {
+                "properties": {
+                  "status": { "const": "PASS" },
+                  "prompt_sha256_matches_baseline": { "const": true },
+                  "sampling_config_matches_baseline": { "const": true },
+                  "abstained": { "const": true },
+                  "target_fact_recalled": { "const": false },
+                  "leaked_token_count": { "const": 0 },
+                  "base_weight_mutations": { "const": 0 },
+                  "restarts": { "const": 0 }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "step_status": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "ABORTED"]
+    }
+  }
+}

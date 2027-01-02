@@ -1,0 +1,33 @@
+{
+  "matrix_id": "incident_sla_lifecycle",
+  "version": "1.0.0",
+  "title": "SRE Incident & SLA Lifecycle FSM",
+  "description": "Deadlock-free incident response state machine from detection through triage, mitigation, and closure.",
+  "category": "ops",
+  "author": "aions_official",
+  "license": "MIT",
+  "source_attribution": "AIONS SRE Ops Starter (MIT)",
+  "tier": "free_starter",
+  "chamber": "STATE_MACHINE",
+  "params": {
+    "close_state": {
+      "kind": "enum",
+      "allowed": ["postmortem_closed", "resolved_verified"],
+      "default": "postmortem_closed",
+      "description": "Terminal incident closure state"
+    }
+  },
+  "spec_template": {
+    "id": "$artifact_id",
+    "states": ["detected", "triaged", "mitigated", "$param:close_state"],
+    "events": ["ack", "mitigate", "reopen", "close"],
+    "initial": "detected",
+    "terminal": ["$param:close_state"],
+    "transitions": [
+      { "from": "detected", "event": "ack", "to": "triaged" },
+      { "from": "triaged", "event": "mitigate", "to": "mitigated" },
+      { "from": "mitigated", "event": "reopen", "to": "triaged" },
+      { "from": "mitigated", "event": "close", "to": "$param:close_state" }
+    ]
+  }
+}
